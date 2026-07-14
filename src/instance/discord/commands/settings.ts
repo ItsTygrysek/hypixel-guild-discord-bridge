@@ -675,9 +675,9 @@ function fetchDiscordOptions(application: Application): CategoryOption {
           },
           {
             type: OptionType.Number,
-            name: 'Delete Temporary Events After (In Seconds)',
-            description: 'Temporary events are `Online` and `Offline` events. Set to -1 to prevent deleting temporary events altogether.',
-            min: -1,
+            name: 'Delete Temporary Events',
+            description: 'Temporary events are `Online` and `Offline` events. Set to 0 to prevent deleting temporary events altogether.',
+            min: 0,
             max: 43_200,
             getOption: () => deleterConfig.getDurationTemporarilyInteractions().toSeconds(),
             setOption: (value) => {
@@ -687,9 +687,9 @@ function fetchDiscordOptions(application: Application): CategoryOption {
           {
             type: OptionType.Number,
             name: 'Max Temporarily Events',
-            description: 'How many to keep in a channel before starting to delete the older ones.',
+            description: 'How many to keep in a channel before starting to delete the older ones. Ignored when this is set to 2137 or Delete Temporary Events is set to 0 seconds.',
             min: 1,
-            max: 1000,
+            max: 2137,
             getOption: () => deleterConfig.getMaxTemporarilyInteractions(),
             setOption: (value) => {
               deleterConfig.setMaxTemporarilyInteractions(value)
