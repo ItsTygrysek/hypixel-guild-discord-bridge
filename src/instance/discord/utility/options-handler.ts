@@ -403,7 +403,7 @@ export class OptionsHandler {
               style: TextInputStyle.Short,
               label: option.name,
 
-              minLength: 1,
+              minLength: 0,
               required: true,
               value: option.getOption().toString(10)
             }
