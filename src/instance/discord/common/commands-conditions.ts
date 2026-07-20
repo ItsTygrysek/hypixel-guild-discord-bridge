@@ -1,14 +1,20 @@
 import assert from 'node:assert'
 
-import type { AutocompleteInteraction, ChatInputCommandInteraction, ModalSubmitInteraction } from 'discord.js'
+import type {
+  AutocompleteInteraction,
+  ButtonInteraction,
+  ChatInputCommandInteraction,
+  ModalSubmitInteraction
+} from 'discord.js'
 import { escapeMarkdown, MessageFlags, SlashCommandSubcommandBuilder } from 'discord.js'
 
 import { Color } from '../../../common/application-event.js'
-import type { DiscordAutoCompleteContext, DiscordCommandContext } from '../../../common/commands'
+import type { CommandOrigin, DiscordAutoCompleteContext, DiscordCommandContext } from '../../../common/commands'
 import type {
   ConditionHandler,
   ConditionId,
   ConditionOption,
+  ConditionValue,
   HandlerDisplayContext
 } from '../../../core/conditions/common'
 import Duration from '../../../utility/duration'
@@ -24,7 +30,7 @@ export interface CommandConditionHandler {
   remove: (id: ConditionId['id']) => boolean
   createOptions: { top: ModalOption[]; bottom: ModalOption[] }
   add: (handlerId: string, data: ModalResult, conditionData: ConditionOption) => ConditionId
-  translationKey: 'roles' | 'nicknames' | 'guild-join' | 'guild-role'
+  translationKey: 'roles' | 'nicknames' | 'guild-join' | 'guild-role' | 'guild-stay'
 }
 
 export function listConditionCommand(
@@ -62,8 +68,8 @@ export function removeConditionCommand(
 }
 
 export async function handleConditionList(
-  interaction: ChatInputCommandInteraction<'cached'>,
-  context: Readonly<DiscordCommandContext>,
+  interaction: ChatInputCommandInteraction,
+  context: Readonly<DiscordCommandContext<CommandOrigin>>,
   manager: CommandConditionHandler
 ): Promise<void> {
   await interaction.deferReply()
@@ -71,7 +77,7 @@ export async function handleConditionList(
   const handlerContext = {
     application: context.application,
     startTime: Date.now() - Duration.minutes(15).toMilliseconds(), // Allowing caching if possible
-    discordGuild: interaction.guild
+    discordGuild: interaction.guild ?? undefined
   } satisfies HandlerDisplayContext
 
   await interactivePaging(interaction, 0, Duration.minutes(15).toMilliseconds(), context.errorHandler, async (page) => {
@@ -125,8 +131,8 @@ export async function handleConditionList(
 }
 
 export async function handleConditionAdd(
-  interaction: ChatInputCommandInteraction<'cached'>,
-  context: Readonly<DiscordCommandContext>,
+  interaction: ChatInputCommandInteraction,
+  context: Readonly<DiscordCommandContext<CommandOrigin>>,
   manager: CommandConditionHandler
 ): Promise<void> {
   const conditionQuery = interaction.options.getString('type', true)
@@ -134,10 +140,10 @@ export async function handleConditionAdd(
   const handlerContext = {
     application: context.application,
     startTime: Date.now() - Duration.minutes(15).toMilliseconds(), // Allowing caching if possible
-    discordGuild: interaction.guild
+    discordGuild: interaction.guild ?? undefined
   } satisfies HandlerDisplayContext
 
-  let handler: ConditionHandler<ConditionOption> | undefined
+  let handler: ConditionHandler<ConditionOption, ConditionValue> | undefined
   handler = allHandlers.find((handler) => handler.getId() == conditionQuery)
   if (handler === undefined) {
     for (const potentialHandler of allHandlers) {
@@ -180,7 +186,10 @@ export async function handleConditionAdd(
   modalOptions.unshift(...manager.createOptions.top)
   modalOptions.push(...manager.createOptions.bottom)
 
-  let rawFetchedOptions: { result: ModalResult; modalResponse: ModalSubmitInteraction | ChatInputCommandInteraction }
+  let rawFetchedOptions: {
+    result: ModalResult
+    modalResponse: ModalSubmitInteraction | ChatInputCommandInteraction | ButtonInteraction
+  }
   try {
     if (modalOptions.length > 0) {
       const title = context.application.i18n.t(($) => $['discord.conditions.add.title'][manager.translationKey])
@@ -202,7 +211,7 @@ export async function handleConditionAdd(
     resolvedOptions[rawOption.key] = rawFetchedOptions.result[translatedKey]
   }
 
-  await rawFetchedOptions.modalResponse.deferReply()
+  if (!rawFetchedOptions.modalResponse.deferred) await rawFetchedOptions.modalResponse.deferReply()
   const conditionData = await handler.createCondition(handlerContext, resolvedOptions, rawOptions)
   if (typeof conditionData === 'string') {
     const errorResponse = context.application.i18n.t(($) => $['discord.conditions.add.condition-error'], {
@@ -225,8 +234,8 @@ export async function handleConditionAdd(
 }
 
 export async function handleConditionRemove(
-  interaction: ChatInputCommandInteraction<'cached'>,
-  context: Readonly<DiscordCommandContext>,
+  interaction: ChatInputCommandInteraction,
+  context: Readonly<DiscordCommandContext<CommandOrigin>>,
   manager: CommandConditionHandler
 ): Promise<void> {
   const conditionQueryRaw = interaction.options.getString('condition', true)
@@ -242,7 +251,7 @@ export async function handleConditionRemove(
   const handlerContext = {
     application: context.application,
     startTime: Date.now() - Duration.minutes(15).toMilliseconds(), // Allowing caching if possible
-    discordGuild: interaction.guild
+    discordGuild: interaction.guild ?? undefined
   } satisfies HandlerDisplayContext
 
   let conditionToDelete: ConditionId | undefined
@@ -282,8 +291,8 @@ export async function handleConditionRemove(
 
 export async function handleSuggestConditionsAdd(
   interaction: AutocompleteInteraction<'cached'>,
-  context: Readonly<DiscordAutoCompleteContext>,
-  allHandlers: ConditionHandler<ConditionOption>[]
+  context: Readonly<DiscordAutoCompleteContext<CommandOrigin>>,
+  allHandlers: ConditionHandler<ConditionOption, ConditionValue>[]
 ): Promise<void> {
   const option = interaction.options.getFocused(true)
   const handlerContext = {
@@ -304,8 +313,8 @@ export async function handleSuggestConditionsAdd(
 
 export async function handleSuggestConditionsRemove(
   interaction: AutocompleteInteraction<'cached'>,
-  context: Readonly<DiscordAutoCompleteContext>,
-  allHandlers: ConditionHandler<ConditionOption>[],
+  context: Readonly<DiscordAutoCompleteContext<CommandOrigin>>,
+  allHandlers: ConditionHandler<ConditionOption, ConditionValue>[],
   manager: CommandConditionHandler
 ): Promise<void> {
   const option = interaction.options.getFocused(true)

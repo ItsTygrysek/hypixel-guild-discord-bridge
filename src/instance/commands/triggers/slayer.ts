@@ -1,6 +1,6 @@
 import type { ChatCommandContext } from '../../../common/commands.js'
 import { ChatCommandHandler } from '../../../common/commands.js'
-import type { Slayer as SlayerType } from '../../../core/hypixel/hypixel-skyblock-types'
+import type { Slayer as SlayerType } from '../../../core/hypixel/hypixel-skyblock'
 import { capitalize } from '../../../utility/shared-utility'
 import {
   getSelectedSkyblockProfile,
@@ -57,7 +57,7 @@ export default class Slayer extends ChatCommandHandler {
     super({
       triggers: ['slayer', 'slayers', 'sl', 'slyr'],
       description: "Returns a player's slayer level",
-      example: `slayer eman %s`
+      example: `slayer %s eman`
     })
   }
 

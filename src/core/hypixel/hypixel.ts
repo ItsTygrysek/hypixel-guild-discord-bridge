@@ -1,14 +1,14 @@
-import assert from 'node:assert'
-
-import axios, { AxiosError } from 'axios'
+import { AxiosError } from 'axios'
 import type { Logger } from 'log4js'
 
 import type { SqliteManager } from '../../common/sqlite-manager'
 import Duration from '../../utility/duration'
 
-import type { HypixelFailResponse, HypixelSuccessResponse } from './hypixel-api'
+import type { HypixelSuccessResponse } from './hypixel-api'
 import { HypixelCache } from './hypixel-cache'
 import { HypixelDatabase } from './hypixel-database'
+import type { ApiEntry, ApiEntryWithOption } from './hypixel-fetcher'
+import { HypixelFetcher } from './hypixel-fetcher'
 import type { HypixelGuild, HypixelGuildResponse } from './hypixel-guild'
 import type { HypixelLeaderboards, HypixelLeaderboardsResponse } from './hypixel-leaderboards'
 import type { HypixelPlayer, HypixelPlayerResponse } from './hypixel-player'
@@ -24,7 +24,7 @@ import type {
   SkyblockMuseumResponse,
   SkyblockProfile,
   SkyblockProfilesResponse
-} from './hypixel-skyblock-types'
+} from './hypixel-skyblock'
 import type { HypixelPlayerStatus, HypixelPlayerStatusResponse } from './hypixel-status'
 
 export class Hypixel {
@@ -52,15 +52,13 @@ export class Hypixel {
    */
   private static readonly DefaultCache = Duration.minutes(5)
 
+  private readonly fetcher: HypixelFetcher
   public isKeyValid: boolean = true
   private readonly database: HypixelDatabase
   private readonly cache: HypixelCache = new HypixelCache()
 
-  constructor(
-    private readonly key: string,
-    sqliteManager: SqliteManager,
-    logger: Logger
-  ) {
+  constructor(key: string, sqliteManager: SqliteManager, logger: Logger) {
+    this.fetcher = new HypixelFetcher(Hypixel.ApiPath, key)
     this.database = new HypixelDatabase(sqliteManager, logger)
   }
 
@@ -207,7 +205,7 @@ export class Hypixel {
       return databaseCached.content
     }
 
-    const freshResponse = await this.fetch<T>(request)
+    const freshResponse = await this.fetcher.fetch<T>(request)
     const currentTime = Date.now()
     const requests = cacheRequests === undefined ? [request] : cacheRequests(freshResponse)
     this.database.add(requests, currentTime, freshResponse)
