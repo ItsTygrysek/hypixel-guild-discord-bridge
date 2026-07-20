@@ -292,11 +292,11 @@ export default class MinecraftBridge extends Bridge<MinecraftInstance> {
     replyUsername: string | undefined,
     message: string,
     instanceName: string,
-    instanceType: InstanceType,
-    user: User
+    instanceType: Platform,
+    user: AnonymousUser
   ): Promise<string> {
     const chatFormat = this.application.core.minecraftConfigurations.getChatPlaceholder()
-    const origin = instanceType === InstanceType.Discord ? 'DC' : instanceName
+    const origin = instanceType === Platform.Discord ? 'DC' : instanceName
     const originTag = `[${origin}] `
     const usernameWithReply = `${username}${replyUsername ? ` replying to ${replyUsername}` : ''}`
 
@@ -323,8 +323,7 @@ export default class MinecraftBridge extends Bridge<MinecraftInstance> {
 
     const placeholderResult = await this.application.core.placeHolder.resolvePlaceholder(context, chatFormat)
     const sanitizedMessage = await this.application.minecraftManager.sanitizer.sanitizeChatMessage(
-      this.clientInstance.instanceName,
-      placeholderResult.trim()
+      this.clientInstance, placeholderResult.trim()
     )
 
     return `/${prefix} ${sanitizedMessage}`

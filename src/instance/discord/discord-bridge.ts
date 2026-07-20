@@ -199,7 +199,7 @@ export default class DiscordBridge extends Bridge<DiscordInstance> {
     const id = user.getUserIdentifier()
     switch (id.originInstance)
     {
-      case InstanceType.Minecraft:
+      case Platform.Minecraft:
         const uuid = id.userId
         const parsed = uuid.replace(/-/g, '')
         const h = parseInt(parsed.slice(0, 4), 16) % 360;
@@ -213,7 +213,7 @@ export default class DiscordBridge extends Bridge<DiscordInstance> {
         }
 
         return (Math.round(channel(0) * 255) << 16) | (Math.round(channel(8) * 255)) | Math.round(channel(4) * 255);
-      case InstanceType.Discord:
+      case Platform.Discord:
         const discId = id.userId
         return Number(BigInt(discId) % 16_777_216n)
       default:
