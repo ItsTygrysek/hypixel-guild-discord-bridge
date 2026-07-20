@@ -1,8 +1,8 @@
-import { ChannelType, InstanceType, Permission, PunishmentPurpose } from '../../../common/application-event.js'
-import type { ChatCommandContext } from '../../../common/commands.js'
+import { ChannelType, Permission, Platform, PunishmentPurpose } from '../../../common/application-event.js'
+import type { ChatCommandContext, ChatCommandRequirements } from '../../../common/commands.js'
 import { ChatCommandHandler } from '../../../common/commands.js'
 import Duration from '../../../utility/duration'
-import { canOnlyUseIngame, usernameNotExists } from '../common/utility'
+import { usernameNotExists } from '../common/utility'
 
 export default class Vengeance extends ChatCommandHandler {
   public static readonly LossMessages = [
@@ -44,14 +44,11 @@ export default class Vengeance extends ChatCommandHandler {
     })
   }
 
-  async handler(context: ChatCommandContext): Promise<string> {
-    if (context.message.instanceType !== InstanceType.Minecraft) {
-      return canOnlyUseIngame(context)
-    }
-    if (context.message.channelType !== ChannelType.Public) {
-      return `${context.username}, Command can only be executed in public chat!`
-    }
+  override requirements(): ChatCommandRequirements | string {
+    return { platforms: [Platform.Minecraft], sources: [ChannelType.Public] }
+  }
 
+  async handler(context: ChatCommandContext): Promise<string> {
     const givenUsername = context.args[0] as string | undefined
     if (givenUsername === undefined) return `${context.username}, you need to specify someone!`
 
@@ -66,21 +63,21 @@ export default class Vengeance extends ChatCommandHandler {
     const mojangProfile = await context.app.mojangApi.profileByUsername(givenUsername).catch(() => undefined)
     if (mojangProfile == undefined) return usernameNotExists(context, givenUsername)
     const targetUser = await context.app.core.initializeMinecraftUser(mojangProfile, {})
-    if ((await targetUser.permission()) >= Permission.Helper || (await targetUser.immune())) {
-      return `No way I'm helping with taking vengeance against ${mojangProfile.name}!`
-    }
 
     let messages: string[]
     // 3% to win.
     // 47% to lose.
     // 49% to draw.
     if (this.won()) {
-      await targetUser.mute(
-        context.eventHelper.fillBaseEvent(),
-        PunishmentPurpose.Game,
-        Vengeance.MuteDuration,
-        'Lost in Vengeance game'
-      )
+      if ((await targetUser.permission()) < Permission.Helper && !(await targetUser.immune())) {
+        await targetUser.mute(
+          context.eventHelper.fillBaseEvent(),
+          PunishmentPurpose.Game,
+          Vengeance.MuteDuration,
+          'Lost in Vengeance game'
+        )
+      }
+
       messages = context.app.core.languageConfigurations.getCommandVengeanceWin()
     } else if (this.lose()) {
       if ((await context.message.user.permission()) < Permission.Helper && !(await context.message.user.immune())) {
