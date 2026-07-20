@@ -294,7 +294,7 @@ export default class DiscordBridge extends Bridge<DiscordInstance> {
       const displayName = await event.instance.displayName()
       const newMessage = `**${escapeMarkdown(displayName)} >** ${messageBody}`
       return {
-        footer: { text: newMessage },
+        footer: { text: displayName },
         timestamp: new Date().toISOString(),
         url: targetUser?.profileLink() ?? responsibleUser?.profileLink() ?? undefined,
         description: messageBody,
