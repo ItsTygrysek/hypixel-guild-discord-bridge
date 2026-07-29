@@ -212,7 +212,7 @@ export default class DiscordBridge extends Bridge<DiscordInstance> {
           return ln - ((s / 100) * Math.min(ln, 1 - ln)) * Math.max(-1, Math.min(k - 3, 9 - k, 1))
         }
 
-        return (Math.round(channel(0) * 255) << 16) | (Math.round(channel(8) * 255)) | Math.round(channel(4) * 255);
+        return (Math.round(channel(0) * 255) << 16) | (Math.round(channel(8) * 255) << 8) | Math.round(channel(4) * 255);
       case Platform.Discord:
         const discId = id.userId
         return Number(BigInt(discId) % 16_777_216n)
