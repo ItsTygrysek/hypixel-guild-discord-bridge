@@ -508,6 +508,15 @@ function fetchQualityOptions(application: Application): CategoryOption {
       },
       {
         type: OptionType.Boolean,
+        name: 'Harvest Feast Reminder',
+        description: 'Send a reminder when a Harvest Feast is starting.',
+        getOption: () => plugins.getHarvestFeastReminder(),
+        toggleOption: () => {
+          plugins.setHarvestFeastReminder(!plugins.getHarvestFeastReminder())
+        }
+      },
+      {
+        type: OptionType.Boolean,
         name: 'Announce Player Muted',
         description:
           'Announce to the guild about a player being muted when they send `/immuted` to the application in-game.',
@@ -861,6 +870,18 @@ function fetchLanguageOptions(application: Application): CategoryOption {
                 getOption: () => language.getStarfallReminder(),
                 setOption: (value) => {
                   language.setStarfallReminder(value)
+                }
+              },
+              {
+                type: OptionType.Text,
+                name: 'Harvest Feast Reminder',
+                description: 'Send a reminder when a Harvest Feast is starting.',
+                style: InputStyle.Long,
+                min: 2,
+                max: 150,
+                getOption: () => language.getHarvestFeastReminder(),
+                setOption: (value) => {
+                  language.setHarvestFeastReminder(value)
                 }
               }
             ]

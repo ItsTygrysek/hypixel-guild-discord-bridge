@@ -47,6 +47,14 @@ export class LanguageConfigurations {
     this.configuration.setString('starfallReminder', starfallReminder)
   }
 
+  public getHarvestFeastReminder(): string {
+    return this.configuration.getString('harvestFeastReminder', SkyblockReminders.DefaultHarvestFeastMessage)
+  }
+
+  public setHarvestFeastReminder(harvestFeastReminder: string): void {
+    this.configuration.setString('harvestFeastReminder', harvestFeastReminder)
+  }
+
   public getCommandMuteGame(): string[] {
     return this.configuration.getStringArray('commandMuteGame', Mute.DefaultMessages)
   }

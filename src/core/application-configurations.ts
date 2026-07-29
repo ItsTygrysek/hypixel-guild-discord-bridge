@@ -30,4 +30,12 @@ export class ApplicationConfigurations {
   public setDarkAuctionReminder(enabled: boolean): void {
     this.configuration.setBoolean('darkAuctionReminder', enabled)
   }
+
+  public getHarvestFeastReminder(): boolean {
+    return this.configuration.getBoolean('harvestFeastReminder', true)
+  }
+
+  public setHarvestFeastReminder(enabled: boolean): void {
+    this.configuration.setBoolean('harvestFeastReminder', enabled)
+  }
 }
