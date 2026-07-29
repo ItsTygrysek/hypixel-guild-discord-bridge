@@ -10,12 +10,14 @@ import { setIntervalAsync } from '../utility/scheduling'
 export class SkyblockReminders extends Instance implements DisplayableInstance {
   public static readonly DefaultDarkAuctionMessage = 'Dark Auction in {minutes} minute(s)!'
   public static readonly DefaultStarfallMessage = `Reminder: Star Cult is here. Get that free x200 starfall!`
+  public static readonly DefaultHarvestFeastMessage = `Reminder: Harvest Feast is here. Time to farm!`
 
   constructor(application: Application) {
     super(application, 'skyblock-reminders')
 
     this.startDarkAuctionReminder()
     this.startStarfallCultReminder()
+    this.startHarvestFeastReminder()
   }
 
   public displayName(): string {
@@ -90,16 +92,48 @@ export class SkyblockReminders extends Instance implements DisplayableInstance {
     )
   }
 
-  private static getSkyblockTime(): { day: number } {
+  private startHarvestFeastReminder(): void {
+    let lastSkyblockMonth = -1
+
+    setIntervalAsync(
+      async () => {
+        if (!this.application.core.applicationConfigurations.getHarvestFeastReminder()) return
+
+        const date = SkyblockReminders.getSkyblockTime()
+        const currentSkyblockMonth = date.month
+
+        if (lastSkyblockMonth === currentSkyblockMonth) return
+        lastSkyblockMonth = currentSkyblockMonth
+
+        if (7 === currentSkyblockMonth) {
+          await this.application.emit('broadcast', {
+            ...this.eventHelper.fillBaseEvent(),
+
+            color: Color.Good,
+            channels: [ChannelType.Public],
+
+            user: undefined,
+            message: this.application.core.languageConfigurations.getHarvestFeastReminder()
+          })
+        }
+      },
+      { errorHandler: this.errorHandler.promiseCatch('show harvest feast reminder'), delay: Duration.seconds(5) }
+    )
+  }
+
+  private static getSkyblockTime(): { day: number, month: number } {
     const HourInMillisecond = 50_000
     const DayInMilliseconds = 24 * HourInMillisecond
     const MonthInMillisecond = 31 * DayInMilliseconds
+    const YearInMillisecond = 12 * MonthInMillisecond
     const Year0 = 1_560_275_700_000
 
     const currentEpoch = Date.now() - Year0
     const day = (currentEpoch % MonthInMillisecond) / DayInMilliseconds + 1
+    const month = (currentEpoch % YearInMillisecond) / MonthInMillisecond + 1
     return {
-      day: Math.floor(day)
+      day: Math.floor(day),
+      month: Math.floor(month)
     }
   }
 }
